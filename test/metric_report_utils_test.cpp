@@ -1210,3 +1210,95 @@ TEST(MetricReportUtilsTest,
                               "someMetric", "com.nvidia.SomeInterface");
     EXPECT_TRUE(result.find("system") != std::string::npos);
 }
+
+// ===========================================================================
+// B40 vHMC PState routing tests (DGXOPENBMC-30415)
+// Added per nv-shmem !393 (release-branch) feature. On this develop branch
+// the real `getPStateType`, `translateReading`, `pStateInterfaceMap` and
+// `pdiNameMap` are already in scope via the top-of-file
+// `#include "utils/metric_report_utils.hpp"` +
+// `using namespace nv::sensor_aggregation::metricUtils;`; no TU-local mirror
+// is needed here.
+// ===========================================================================
+// ---------------------------------------------------------------------------
+// getPStateType — exercises pStateTypeMap. "Unknown" is intentionally absent
+// from the map and must translate to empty (null-at-JSON).
+// ---------------------------------------------------------------------------
+TEST(GetPStateType, ReturnsMappedRedfishStringForEachKnownPState)
+{
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P0"), "P0");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P1"), "P1");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P2"), "P2");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P3"), "P3");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P4"), "P4");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P5"), "P5");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P6"), "P6");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P7"), "P7");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P8"), "P8");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P9"), "P9");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P10"), "P10");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P11"), "P11");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P12"), "P12");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P13"), "P13");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P14"), "P14");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P15"), "P15");
+}
+
+TEST(GetPStateType, ReturnsEmptyForUnknownSentinel)
+{
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.Unknown"), "");
+}
+
+TEST(GetPStateType, ReturnsEmptyForUnknownKey)
+{
+    EXPECT_EQ(getPStateType(""), "");
+    EXPECT_EQ(getPStateType("not.a.pstate.enum"), "");
+    EXPECT_EQ(getPStateType("com.nvidia.Gpu.PState.PStateType.P16"), "");
+}
+
+// ---------------------------------------------------------------------------
+// translateReading — the PState interface branch end-to-end.
+// ---------------------------------------------------------------------------
+TEST(TranslateReading, PStateInterfaceMapsKnownValueToRedfishString)
+{
+    EXPECT_EQ(translateReading("com.nvidia.Gpu.PState", "PState",
+                               "com.nvidia.Gpu.PState.PStateType.P0"),
+              "P0");
+    EXPECT_EQ(translateReading("com.nvidia.Gpu.PState", "PState",
+                               "com.nvidia.Gpu.PState.PStateType.P8"),
+              "P8");
+    EXPECT_EQ(translateReading("com.nvidia.Gpu.PState", "PState",
+                               "com.nvidia.Gpu.PState.PStateType.P15"),
+              "P15");
+}
+
+TEST(TranslateReading, PStateInterfaceUnknownSentinelReturnsEmpty)
+{
+    EXPECT_EQ(translateReading("com.nvidia.Gpu.PState", "PState",
+                               "com.nvidia.Gpu.PState.PStateType.Unknown"),
+              "");
+}
+
+TEST(TranslateReading, PStateInterfaceWrongMetricNameReturnsEmpty)
+{
+    EXPECT_EQ(translateReading("com.nvidia.Gpu.PState", "NotAProperty",
+                               "com.nvidia.Gpu.PState.PStateType.P0"),
+              "");
+}
+
+// ---------------------------------------------------------------------------
+// Interface maps — PState maps to its OEM fragment; the GPU DriverState is
+// reported on SoftwareInventory Status.State by bmcweb, so it must not be
+// routed into ProcessorMetrics metric reports.
+// ---------------------------------------------------------------------------
+TEST(InterfaceMaps, PStateInterfaceMapHasPStateOemPath)
+{
+    const auto it = pStateInterfaceMap.find("PState");
+    ASSERT_NE(it, pStateInterfaceMap.end());
+    EXPECT_EQ(it->second, "/Oem/Nvidia/PState");
+}
+
+TEST(InterfaceMaps, DriverStateIsNotRoutedToMetricReports)
+{
+    EXPECT_EQ(pdiNameMap.count("com.nvidia.Gpu.DriverState"), 0U);
+}

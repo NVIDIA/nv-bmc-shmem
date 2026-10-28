@@ -92,7 +92,8 @@
                 "PCIeTXBytes",
                 "PowerLimitThrottleDuration",
                 "ThermalLimitThrottleDuration",
-                "ThrottleReason"
+                "ThrottleReason",
+                "PState"
             ]
         },
         {

@@ -32,6 +32,11 @@ tests = [
     'telemetry_mrd_producer_test',
     'telemetry_mrd_producer_null_test',
     'telemetry_mrd_client_test',
+    # NOTE: 'metric_report_utils_test' is intentionally NOT in this list.
+    # It needs the stubs/ include path first (see the dedicated test() block
+    # below) to shadow <sdbusplus/bus.hpp> and avoid the lg2/sdbusplus
+    # log_convert ambiguity. If re-added here, meson will fail with
+    # duplicate target 'test-metric_report_utils_test'.
 ]
 foreach t : tests
     test(

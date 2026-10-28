@@ -220,6 +220,26 @@ static unordered_map<string, string> presenceStateMap = {
     {"com.nvidia.MemorySpareChannel.Presence.NotPresent", "false"},
     {"com.nvidia.MemorySpareChannel.Presence.Unavailable", "null"}};
 
+/* Map to convert GPU PState pdi to redfish string. Unknown is intentionally
+ * absent and translates to an empty value (null). */
+static unordered_map<string, string> pStateTypeMap = {
+    {"com.nvidia.Gpu.PState.PStateType.P0", "P0"},
+    {"com.nvidia.Gpu.PState.PStateType.P1", "P1"},
+    {"com.nvidia.Gpu.PState.PStateType.P2", "P2"},
+    {"com.nvidia.Gpu.PState.PStateType.P3", "P3"},
+    {"com.nvidia.Gpu.PState.PStateType.P4", "P4"},
+    {"com.nvidia.Gpu.PState.PStateType.P5", "P5"},
+    {"com.nvidia.Gpu.PState.PStateType.P6", "P6"},
+    {"com.nvidia.Gpu.PState.PStateType.P7", "P7"},
+    {"com.nvidia.Gpu.PState.PStateType.P8", "P8"},
+    {"com.nvidia.Gpu.PState.PStateType.P9", "P9"},
+    {"com.nvidia.Gpu.PState.PStateType.P10", "P10"},
+    {"com.nvidia.Gpu.PState.PStateType.P11", "P11"},
+    {"com.nvidia.Gpu.PState.PStateType.P12", "P12"},
+    {"com.nvidia.Gpu.PState.PStateType.P13", "P13"},
+    {"com.nvidia.Gpu.PState.PStateType.P14", "P14"},
+    {"com.nvidia.Gpu.PState.PStateType.P15", "P15"}};
+
 /* Map for MemoryRowRemapping tri-state enums to redfish string. Unknown (no
  * reading) maps to null. */
 static unordered_map<string, string> rowRemappingStateMap = {
@@ -551,6 +571,9 @@ static MetricNameMap reConfigPermission = {
 /* Map for PowerCap to redfish string based on metric name*/
 static MetricNameMap powerCapMap = {{"PowerCap", "/PowerLimitWatts/SetPoint"}};
 
+/* Map for GPU PState pdi to redfish string based on metric name*/
+static MetricNameMap pStateInterfaceMap = {{"PState", "/Oem/Nvidia/PState"}};
+
 /* This map is for PDI name to metric name. Key is pdi name and value is
  * corresponding metric name map */
 static PDINameMap pdiNameMap = {
@@ -601,6 +624,7 @@ static PDINameMap pdiNameMap = {
     {"com.nvidia.PowerSmoothing.CurrentPowerProfile",
      powerSmoothingCurrentPwrProfileInterfaceMap},
     {"com.nvidia.InbandReconfigSettings", reConfigPermission},
+    {"com.nvidia.Gpu.PState", pStateInterfaceMap},
     {"xyz.openbmc_project.Control.Power.Cap", powerCapMap}};
 
 /**
@@ -716,6 +740,21 @@ inline string toPresenceType(const string& presence)
         return presenceStateMap[presence];
     }
     // Unknown or others
+    return "";
+}
+
+/**
+ * @brief Method to get the Redfish PState string from PDI.
+ *
+ * @param[in] pState
+ * @return string - "P0".."P15", empty for Unknown/others
+ */
+inline string getPStateType(const string& pState)
+{
+    if (pStateTypeMap.find(pState) != pStateTypeMap.end())
+    {
+        return pStateTypeMap[pState];
+    }
     return "";
 }
 
@@ -874,6 +913,13 @@ inline string translateReading(const string& ifaceName,
         else
         {
             metricValue = reading;
+        }
+    }
+    else if (ifaceName == "com.nvidia.Gpu.PState")
+    {
+        if (metricName == "PState")
+        {
+            metricValue = getPStateType(reading);
         }
     }
     else
