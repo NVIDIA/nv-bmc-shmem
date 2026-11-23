@@ -17,7 +17,12 @@
 
 #include "config.h"
 
+#include "include/telemetry_mrd_client.hpp"
 #include "include/telemetry_mrd_producer.hpp"
+
+#include <map>
+#include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -316,12 +321,13 @@ TEST(TelemetryMrdProducerTest,
      UpdateTelemetry_EmptyVectorInsert_Line237_MetricValuesEmpty)
 {
     // Empty vector → insertShmemObject → getMetricValues returns empty map
-    // → metricValues.empty() branch (lines 237-242) executed
+    // → metricValues.empty() branch. An empty list is valid, so the insert
+    // succeeds with nothing published.
     DbusVariantType value = std::vector<std::string>{};
     bool result = nv::shmem::AggregationService::updateTelemetry(
         "/xyz/openbmc_project/inventory/system/processors/GPU_7",
         "xyz.openbmc_project.Memory.MemoryECC", "ueCount", value, 0, 0, "");
-    EXPECT_FALSE(result);
+    EXPECT_TRUE(result);
 }
 
 TEST(TelemetryMrdProducerTest,
@@ -352,13 +358,132 @@ TEST(TelemetryMrdProducerTest,
 TEST(TelemetryMrdProducerTest,
      UpdateTelemetry_GPU7_ScalarAfterEmptyVector_Lines535_540_UpdateFails)
 {
-    // GPU_7 was inserted with empty vector → nameSpaceMap has arraySize=0,
-    // but the sensorKey was never inserted into SHM (insertShmemObject
-    // returned false). Scalar update → arraySize==0 path →
-    // updateValueAndTimeStamp for nonexistent sensorKey → fails → lines 535-540
+    // GPU_7 was inserted with empty vector → nameSpaceMap has arraySize=0
+    // and isList=true. Scalar update → list path → handleArrayUpdates
+    // !isList branch → updateValueAndTimeStamp for nonexistent sensorKey
+    // fails
     DbusVariantType value = static_cast<uint64_t>(42);
     nv::shmem::AggregationService::updateTelemetry(
         "/xyz/openbmc_project/inventory/system/processors/GPU_7",
         "xyz.openbmc_project.Memory.MemoryECC", "ueCount", value, 1000ULL, 0,
         "");
+}
+
+// =========================================================================
+// ThrottleReason list resizing
+//
+// ThrottleReasons.None has no Redfish name, so an unthrottled GPU publishes
+// no ThrottleReasons/<i> elements, matching the empty array bmcweb returns
+// on ProcessorMetrics. The list must still grow and shrink correctly as
+// throttle reasons come and go.
+// =========================================================================
+
+namespace
+{
+constexpr auto kThrottleGpuPath =
+    "/xyz/openbmc_project/inventory/system/processors/GPU_9";
+constexpr auto kThrottleIface =
+    "xyz.openbmc_project.State.ProcessorPerformance";
+const std::string kThrottlePdiPrefix =
+    "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons.";
+
+// Published ThrottleReason elements for GPU_9, keyed by index.
+std::map<size_t, std::string> publishedThrottleReasons()
+{
+    const std::string keyPrefix = std::string(kThrottleGpuPath) + "/" +
+                                  kThrottleIface + ".ThrottleReason/";
+    std::map<size_t, std::string> result;
+    for (const auto& [key, value] :
+         nv::shmem::sensor_aggregation::getAllKeyValuePair(
+             "gpumgrd_ProcessorMetrics_0"))
+    {
+        if (key.starts_with(keyPrefix))
+        {
+            result[std::stoul(key.substr(keyPrefix.size()))] = value;
+        }
+    }
+    return result;
+}
+
+bool updateThrottleReasons(const std::vector<std::string>& reasons,
+                           uint64_t timestamp)
+{
+    std::vector<std::string> pdi;
+    for (const auto& reason : reasons)
+    {
+        pdi.push_back(kThrottlePdiPrefix + reason);
+    }
+    DbusVariantType value = pdi;
+    return nv::shmem::AggregationService::updateTelemetry(
+        kThrottleGpuPath, kThrottleIface, "ThrottleReason", value, timestamp, 0,
+        "");
+}
+} // namespace
+
+TEST(TelemetryMrdProducerTest, ThrottleReason_NoneThenThrottledThenNone)
+{
+    using Published = std::map<size_t, std::string>;
+
+    // Unthrottled at first insert: nothing published.
+    EXPECT_TRUE(updateThrottleReasons({"None"}, 1000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), Published{});
+
+    // Throttling starts: the element is inserted.
+    EXPECT_TRUE(updateThrottleReasons({"HWSlowdown"}, 2000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), (Published{{0, "HWSlowdown"}}));
+
+    // Grows, in order.
+    EXPECT_TRUE(updateThrottleReasons({"SWPowerCap", "HWSlowdown", "SyncBoost"},
+                                      3000ULL));
+    EXPECT_EQ(
+        publishedThrottleReasons(),
+        (Published{{0, "SWPowerCap"}, {1, "HWSlowdown"}, {2, "SyncBoost"}}));
+
+    // Shrinks: stale trailing elements are erased.
+    EXPECT_TRUE(updateThrottleReasons({"SyncBoost"}, 4000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), (Published{{0, "SyncBoost"}}));
+
+    // Back to unthrottled: everything is erased.
+    EXPECT_TRUE(updateThrottleReasons({"None"}, 5000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), Published{});
+}
+
+TEST(TelemetryMrdProducerTest, ThrottleReason_NaNKeepsArraySizeConsistent)
+{
+    using Published = std::map<size_t, std::string>;
+
+    EXPECT_TRUE(updateThrottleReasons({"SWPowerCap", "HWSlowdown"}, 6000ULL));
+    EXPECT_EQ(publishedThrottleReasons(),
+              (Published{{0, "SWPowerCap"}, {1, "HWSlowdown"}}));
+
+    // NaN keeps only index 0.
+    DbusVariantType nanValue = 0.0;
+    EXPECT_TRUE(nv::shmem::AggregationService::updateTelemetry(
+        kThrottleGpuPath, kThrottleIface, "ThrottleReason", nanValue, 7000ULL,
+        -1, ""));
+    EXPECT_EQ(publishedThrottleReasons(), (Published{{0, "nan"}}));
+
+    // A later update must re-insert index 1 rather than try to update it.
+    EXPECT_TRUE(updateThrottleReasons({"SWPowerCap", "SyncBoost"}, 8000ULL));
+    EXPECT_EQ(publishedThrottleReasons(),
+              (Published{{0, "SWPowerCap"}, {1, "SyncBoost"}}));
+}
+
+TEST(TelemetryMrdProducerTest, ThrottleReason_NaNWhileUnthrottled)
+{
+    using Published = std::map<size_t, std::string>;
+
+    EXPECT_TRUE(updateThrottleReasons({"None"}, 9000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), Published{});
+
+    // NaN on an empty list has nothing to mark, and publishes nothing.
+    DbusVariantType nanValue = 0.0;
+    EXPECT_TRUE(nv::shmem::AggregationService::updateTelemetry(
+        kThrottleGpuPath, kThrottleIface, "ThrottleReason", nanValue, 10000ULL,
+        -1, ""));
+    EXPECT_EQ(publishedThrottleReasons(), Published{});
+
+    // Throttling that starts afterwards is still published.
+    EXPECT_TRUE(updateThrottleReasons({"HWSlowdown"}, 11000ULL));
+    EXPECT_EQ(publishedThrottleReasons(), (Published{{0, "HWSlowdown"}}));
 }

@@ -230,10 +230,15 @@ bool SHMSensorAggregator::insertShmemObject(
     {
         scoped_lock lock(nameSpaceMapLock);
         nameSpaceMap[sensorKey].arraySize = metricValues.size();
+        nameSpaceMap[sensorKey].isList = true;
     }
 
     if (metricValues.empty())
     {
+        if (isList)
+        {
+            return true;
+        }
         string errorMessage =
             "SHMEMDEBUG: sensorMapIntf.insert failed with no objects for" +
             shmNamespace + "with Key" + sensorKey;
@@ -301,13 +306,13 @@ bool SHMSensorAggregator::updateNanValue(
     {
         return status;
     }
-    const auto [nameSpace, deviceName, subDeviceName,
-                arraySize] = nameSpaceMap[sensorKey];
+    const auto [nameSpace, deviceName, subDeviceName, arraySize,
+                isList] = nameSpaceMap[sensorKey];
     string shmNamespace = producerName + "_" + PLATFORMDEVICEPREFIX +
                           nameSpace + "_0";
 
     // clear keys for all array data preserve first index to update nan
-    if (arraySize > 1)
+    if (isList)
     {
         for (size_t i = 1; i < arraySize; i++)
         {
@@ -317,15 +322,20 @@ bool SHMSensorAggregator::updateNanValue(
                 status = false;
             }
         }
-        auto shmKey = sensorKey + "/0";
-        if (!sensorMapIntf.updateValueAndTimeStamp(shmNamespace, shmKey, "nan",
-                                                   timestamp, timeStampStr))
+        if (arraySize > 0)
         {
-            string errorMessage =
-                "SHMEMDEBUG : update timestamp and value failed" + shmKey;
-            ErrorLogger::getInstance().logError(errorMessage);
-            status = false;
+            auto shmKey = sensorKey + "/0";
+            if (!sensorMapIntf.updateValueAndTimeStamp(
+                    shmNamespace, shmKey, "nan", timestamp, timeStampStr))
+            {
+                string errorMessage =
+                    "SHMEMDEBUG : update timestamp and value failed" + shmKey;
+                ErrorLogger::getInstance().logError(errorMessage);
+                status = false;
+            }
         }
+        scoped_lock lock(nameSpaceMapLock);
+        nameSpaceMap[sensorKey].arraySize = arraySize > 0 ? 1 : 0;
     }
     else
     {
@@ -417,53 +427,27 @@ bool SHMSensorAggregator::handleArrayUpdates(
             }
         }
     }
-    else if (arraySize <= metricValues.size())
+    else
     {
-        for (size_t i = arraySize - 1; i < metricValues.size() - 1; i++)
+        const size_t newSize = metricValues.size();
+        for (size_t i = 0; i < newSize; i++)
         {
             string shmKey = sensorKey + "/" + to_string(i);
-            if (!sensorMapIntf.erase(shmNamespace, shmKey))
+            auto it = metricValues.find(shmKey);
+            if (it == metricValues.end())
             {
                 string errorMessage =
-                    "SHMEMDEBUG: Error while erasing object: " + sensorKey;
+                    "SHMEMDEBUG: Missing array element for: " + shmKey;
                 LOG_ERROR(errorMessage);
                 status = false;
+                continue;
             }
-        }
-        size_t arrayCount = 0;
-        for (const auto& metricVal : metricValues)
-        {
-            string shmKey = sensorKey + "/" + to_string(arrayCount);
-            string propertyValue = get<1>(metricVal.second);
-            if (!sensorMapIntf.updateValueAndTimeStamp(shmNamespace, shmKey,
-                                                       propertyValue, timestamp,
-                                                       timeStampStr))
+            const auto& [metricProp, metricVal] = it->second;
+            if (i < arraySize)
             {
-                string errorMessage =
-                    "SHMEMDEBUG: Error while updating value and timestamp for:" +
-                    shmKey;
-                LOG_ERROR(errorMessage);
-            }
-            arrayCount += 1;
-        }
-        {
-            scoped_lock lock(nameSpaceMapLock);
-            nameSpaceMap[sensorKey].arraySize = metricValues.size();
-        }
-    }
-    else if (metricValues.size() > arraySize)
-    {
-        // case when new array elements gets added.
-        size_t arrayCount = 0;
-        for (const auto& metricVal : metricValues)
-        {
-            auto shmKey = sensorKey + "/" + to_string(arrayCount);
-            auto [tmpMetricProp, tmpMetricVal] = metricVal.second;
-            if (arrayCount < arraySize)
-            {
-                if (!sensorMapIntf.updateValueAndTimeStamp(
-                        shmNamespace, shmKey, tmpMetricVal, timestamp,
-                        timeStampStr))
+                if (!sensorMapIntf.updateValueAndTimeStamp(shmNamespace, shmKey,
+                                                           metricVal, timestamp,
+                                                           timeStampStr))
                 {
                     string errorMessage =
                         "SHMEMDEBUG: Error while updating value and timestamp for:" +
@@ -474,10 +458,9 @@ bool SHMSensorAggregator::handleArrayUpdates(
             }
             else
             {
-                SensorValue sensorValue(tmpMetricVal, tmpMetricProp, timestamp,
+                SensorValue sensorValue(metricVal, metricProp, timestamp,
                                         timeStampStr);
-                if (!sensorMapIntf.insert(shmNamespace, tmpMetricVal,
-                                          sensorValue))
+                if (!sensorMapIntf.insert(shmNamespace, shmKey, sensorValue))
                 {
                     string errorMessage =
                         "SHMEMDEBUG: Error while inserting object: " + shmKey;
@@ -485,7 +468,21 @@ bool SHMSensorAggregator::handleArrayUpdates(
                     status = false;
                 }
             }
-            arrayCount += 1;
+        }
+        for (size_t i = newSize; i < arraySize; i++)
+        {
+            string shmKey = sensorKey + "/" + to_string(i);
+            if (!sensorMapIntf.erase(shmNamespace, shmKey))
+            {
+                string errorMessage =
+                    "SHMEMDEBUG: Error while erasing object: " + shmKey;
+                LOG_ERROR(errorMessage);
+                status = false;
+            }
+        }
+        {
+            scoped_lock lock(nameSpaceMapLock);
+            nameSpaceMap[sensorKey].arraySize = newSize;
         }
     }
     return status;
@@ -504,8 +501,8 @@ bool SHMSensorAggregator::updateSHMObject(const string& devicePath,
     {
         SHMDEBUG("SHMEMDEBUG: Updating existing object: {SENSOR_KEY}",
                  "SENSOR_KEY", string(sensorKey));
-        auto [nameSpace, deviceName, subDeviceName,
-              arraySize] = nameSpaceMap[sensorKey];
+        auto [nameSpace, deviceName, subDeviceName, arraySize,
+              storedAsList] = nameSpaceMap[sensorKey];
 
         string shmNamespace = producerName + "_" + PLATFORMDEVICEPREFIX +
                               nameSpace + "_0";
@@ -525,7 +522,7 @@ bool SHMSensorAggregator::updateSHMObject(const string& devicePath,
             nv::sensor_aggregation::metricUtils::getDateTimeUintMs(
                 systemTimestamp);
 
-        if (arraySize == 0)
+        if (!storedAsList)
         {
             auto metricVal = getMetricValue(propName, interface, value);
             string propertyValue = get<1>(metricVal);

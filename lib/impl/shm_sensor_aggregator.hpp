@@ -47,6 +47,7 @@ struct NameSpaceFields
     DeviceName deviceName;
     SubDeviceName subDeviceName;
     size_t arraySize;
+    bool isList = false;
 };
 using NameSpaceMap = unordered_map<string, NameSpaceFields>;
 using ConfigKeyLookup = unordered_map<string, string>;
