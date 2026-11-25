@@ -38,6 +38,13 @@ tests = [
     # log_convert ambiguity. If re-added here, meson will fail with
     # duplicate target 'test-metric_report_utils_test'.
 ]
+# These tests create and read the same /dev/shm namespaces (e.g.
+# gpumgrd_ProcessorMetrics_0), so they must not run concurrently.
+shm_tests = [
+    'shm_sensormap_intf_test',
+    'telemetry_mrd_producer_test',
+    'telemetry_mrd_client_test',
+]
 foreach t : tests
     test(
         'test_' + t.underscorify(),
@@ -47,6 +54,7 @@ foreach t : tests
             dependencies: [gmock_dep, gtest_dep, conf_h_dep, nv_shmem_dep],
             include_directories: include_directories('..'),
         ),
+        is_parallel: t not in shm_tests,
     )
 endforeach
 

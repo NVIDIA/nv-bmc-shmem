@@ -77,12 +77,16 @@ inline const unordered_map<string, string> reasonTypeMap = {
      "ThrottleReasons.SyncBoost",
      "SyncBoost"},
     {"xyz.openbmc_project.State.ProcessorPerformance."
+     "ThrottleReasons.ClockOptimizedForPower",
+     "ClockOptimizedForPower"},
+    {"xyz.openbmc_project.State.ProcessorPerformance."
+     "ThrottleReasons.ClockOptimizedForThermalEngage",
+     "ClockOptimizedForThermalEngage"},
+    {"xyz.openbmc_project.State.ProcessorPerformance."
      "ThrottleReasons.GPUThermalOvertTreshold",
      "Current GPU temperature above the GPU Max Operating Temperature or "
      "Current memory temperature above the Memory Max Operating "
      "Temperature"},
-    {"xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons.None",
-     "NA"},
     {"xyz.openbmc_project.State.ProcessorPerformance.PerformanceStates.Normal",
      "Normal"},
     {"xyz.openbmc_project.State.ProcessorPerformance.PerformanceStates.Throttled",
@@ -1571,6 +1575,13 @@ inline pair<unordered_map<SHMKey, SHMValue>, bool>
         {
             string val = translateReading(ifaceName, metricName, reading,
                                           deviceType);
+            // Leave out elements with no Redfish name (e.g.
+            // ThrottleReasons.None), as bmcweb does. Indices stay contiguous
+            // so <Property>/<i> matches the resource's array.
+            if (val.empty())
+            {
+                continue;
+            }
             string metricProp = generateURI(deviceType, deviceName,
                                             subDeviceName, devicePath,
                                             metricName, ifaceName);

@@ -180,8 +180,19 @@ TEST(MetricReportUtilsTest,
 {
     auto result = translateReading(
         "xyz.openbmc_project.State.ProcessorPerformance", "Value",
+        "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons."
+        "HWSlowdown");
+    EXPECT_EQ(result, "HWSlowdown");
+}
+
+TEST(MetricReportUtilsTest, translateReading_ThrottleReasonNone_ReturnsEmpty)
+{
+    // ThrottleReasons.None has no Redfish name; bmcweb reports an
+    // unthrottled processor as ThrottleReasons: [], not ["NA"].
+    auto result = translateReading(
+        "xyz.openbmc_project.State.ProcessorPerformance", "ThrottleReason",
         "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons.None");
-    EXPECT_EQ(result, "NA");
+    EXPECT_TRUE(result.empty());
 }
 
 TEST(MetricReportUtilsTest, translateReading_PCIeECC_PCIeType_ReturnsGen4)
@@ -465,6 +476,47 @@ TEST(MetricReportUtilsTest,
         generateURI("ProcessorMetrics", "CPU_0", "", "", "MaxSpeed",
                     "xyz.openbmc_project.Inventory.Item.Cpu.OperatingConfig");
     EXPECT_TRUE(result.find("/Processors/CPU_0#") != std::string::npos);
+}
+
+TEST(
+    MetricReportUtilsTest,
+    generateURI_ProcessorMetrics_OperatingConfig_OtherSpeeds_ReturnProcessorURI)
+{
+    for (const char* metricName : {"MinSpeed", "SpeedLimit", "SpeedLocked"})
+    {
+        auto result = generateURI(
+            "ProcessorMetrics", "CPU_0", "", "", metricName,
+            "xyz.openbmc_project.Inventory.Item.Cpu.OperatingConfig");
+        EXPECT_TRUE(result.find("/Processors/CPU_0#") != std::string::npos)
+            << metricName << ": " << result;
+    }
+}
+
+TEST(MetricReportUtilsTest,
+     generateURI_CpuProcessorMetrics_CLinkPortMetric_ReturnsPortMetricsURI)
+{
+    // The port id comes from the metric's leaf name, with the metric token
+    // replaced by the port token.
+    auto result =
+        generateURI("CpuProcessorMetrics", "CPU_0", "",
+                    "/xyz/openbmc_project/metric/CPU_0/CLinkPacketCrcCount_2",
+                    "Value", "xyz.openbmc_project.Metric.Value");
+    EXPECT_TRUE(result.ends_with(
+        "/Processors/CPU_0/Ports/CLink_2/Metrics#/Oem/Nvidia/PacketCRCErrors"))
+        << result;
+}
+
+TEST(MetricReportUtilsTest,
+     generateURI_CpuProcessorMetrics_NVLinkPortMetric_ReturnsPortMetricsURI)
+{
+    auto result =
+        generateURI("CpuProcessorMetrics", "CPU_1", "",
+                    "/xyz/openbmc_project/metric/CPU_1/NVLinkBandwidth_0",
+                    "Value", "xyz.openbmc_project.Metric.Value");
+    EXPECT_TRUE(
+        result.ends_with("/Processors/CPU_1/Ports/NVLink_0/Metrics#/Oem/Nvidia/"
+                         "BandwidthBytesPerSecond"))
+        << result;
 }
 
 TEST(MetricReportUtilsTest,
@@ -889,6 +941,26 @@ static const std::string kGPUIface = "com.nvidia.GPMMetrics";
 
 TEST(MetricReportUtilsTest, getMetricValues_VectorString_ReturnsIsList)
 {
+    DbusVariantType value = std::vector<std::string>{
+        "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons."
+        "SWPowerCap",
+        "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons."
+        "HWSlowdown"};
+    auto [shmValues, isList] = getMetricValues(kGPUDeviceType, kGPUDeviceName,
+                                               "", "", "ThrottleReason",
+                                               "xyz.openbmc_project.State."
+                                               "ProcessorPerformance",
+                                               value);
+    EXPECT_TRUE(isList);
+    EXPECT_EQ(shmValues.size(), 2u);
+}
+
+TEST(MetricReportUtilsTest,
+     getMetricValues_VectorString_UnknownProperty_AllDropped)
+{
+    // A string list on a property with no Redfish translation publishes no
+    // elements. "ThrottleReasons" is not a D-Bus property (nsmd publishes
+    // "ThrottleReason"), so every element translates to "".
     DbusVariantType value = std::vector<std::string>{"SWPowerCap",
                                                      "ClockLimit"};
     auto [shmValues, isList] = getMetricValues(kGPUDeviceType, kGPUDeviceName,
@@ -897,7 +969,86 @@ TEST(MetricReportUtilsTest, getMetricValues_VectorString_ReturnsIsList)
                                                "ProcessorPerformance",
                                                value);
     EXPECT_TRUE(isList);
-    EXPECT_EQ(shmValues.size(), 2u);
+    EXPECT_EQ(shmValues.size(), 0u);
+}
+
+TEST(MetricReportUtilsTest,
+     getMetricValues_VectorString_UntranslatedValueDropped)
+{
+    // On a translated property, only the elements with no Redfish name are
+    // dropped, for any interface, and the indices stay contiguous. LinkStatus
+    // is a scalar on D-Bus; a list is used here only to exercise the generic
+    // string-list path outside ThrottleReason.
+    const std::string iface =
+        "xyz.openbmc_project.Inventory.Decorator.PortState";
+    DbusVariantType value =
+        std::vector<std::string>{"bogus", iface + ".LinkStatusType.LinkUp"};
+    auto [shmValues, isList] = getMetricValues(
+        kGPUDeviceType, kGPUDeviceName, "", "", "LinkStatus", iface, value);
+    EXPECT_TRUE(isList);
+    ASSERT_EQ(shmValues.size(), 1u);
+    const std::string keyPrefix = "/" + iface + ".LinkStatus/";
+    ASSERT_EQ(shmValues.count(keyPrefix + "0"), 1u);
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "0")), "LinkUp");
+}
+
+static const std::string kThrottleIface =
+    "xyz.openbmc_project.State.ProcessorPerformance";
+static const std::string kThrottlePrefix =
+    "xyz.openbmc_project.State.ProcessorPerformance.ThrottleReasons.";
+
+TEST(MetricReportUtilsTest, getMetricValues_ThrottleReasonNone_ReturnsEmptyList)
+{
+    // [None] must publish no ThrottleReasons/<i> elements, matching the
+    // empty array bmcweb returns on ProcessorMetrics.
+    DbusVariantType value = std::vector<std::string>{kThrottlePrefix + "None"};
+    auto [shmValues, isList] = getMetricValues(kGPUDeviceType, kGPUDeviceName,
+                                               "", "", "ThrottleReason",
+                                               kThrottleIface, value);
+    EXPECT_TRUE(isList);
+    EXPECT_TRUE(shmValues.empty());
+}
+
+TEST(MetricReportUtilsTest,
+     getMetricValues_ThrottleReasonUnmapped_SkippedWithContiguousIndices)
+{
+    DbusVariantType value = std::vector<std::string>{
+        kThrottlePrefix + "SWPowerCap", kThrottlePrefix + "None",
+        kThrottlePrefix + "HWSlowdown"};
+    auto [shmValues, isList] = getMetricValues(kGPUDeviceType, kGPUDeviceName,
+                                               "", "", "ThrottleReason",
+                                               kThrottleIface, value);
+    EXPECT_TRUE(isList);
+    ASSERT_EQ(shmValues.size(), 2u);
+    const std::string keyPrefix = "/" + kThrottleIface + ".ThrottleReason/";
+    ASSERT_EQ(shmValues.count(keyPrefix + "0"), 1u);
+    ASSERT_EQ(shmValues.count(keyPrefix + "1"), 1u);
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "0")), "SWPowerCap");
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "1")), "HWSlowdown");
+    EXPECT_EQ(shmValues.count(keyPrefix + "2"), 0u);
+}
+
+TEST(MetricReportUtilsTest, getMetricValues_ThrottleReasonClockOptimized_Kept)
+{
+    // nsmd sets ClockOptimizedForThermalEngage, and bmcweb publishes both
+    // ClockOptimized reasons, so they must keep their place in the list.
+    DbusVariantType value = std::vector<std::string>{
+        kThrottlePrefix + "SWPowerCap",
+        kThrottlePrefix + "ClockOptimizedForThermalEngage",
+        kThrottlePrefix + "ClockOptimizedForPower",
+        kThrottlePrefix + "HWSlowdown"};
+    auto [shmValues, isList] = getMetricValues(kGPUDeviceType, kGPUDeviceName,
+                                               "", "", "ThrottleReason",
+                                               kThrottleIface, value);
+    EXPECT_TRUE(isList);
+    ASSERT_EQ(shmValues.size(), 4u);
+    const std::string keyPrefix = "/" + kThrottleIface + ".ThrottleReason/";
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "0")), "SWPowerCap");
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "1")),
+              "ClockOptimizedForThermalEngage");
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "2")),
+              "ClockOptimizedForPower");
+    EXPECT_EQ(std::get<1>(shmValues.at(keyPrefix + "3")), "HWSlowdown");
 }
 
 TEST(MetricReportUtilsTest, getMetricValues_VectorDouble_ReturnsIsList)
