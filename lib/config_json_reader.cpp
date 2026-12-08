@@ -233,7 +233,8 @@ unordered_map<string, vector<string>> ConfigReader::getMRDNamespaceLookup()
                 auto sensorNamespace = PLATFORMDEVICEPREFIX +
                                        producerEntry.first + "_0";
                 mrdNamespaceLookup.emplace(
-                    make_pair(move(sensorNamespace), producerEntry.second));
+                    make_pair(std::move(sensorNamespace),
+                              producerEntry.second));
             }
         }
         catch (const exception& e)

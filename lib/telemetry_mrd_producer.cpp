@@ -48,8 +48,8 @@ bool AggregationService::namespaceInit(string processName)
             const auto& nameSpaceCfg =
                 ConfigReader::getNameSpaceConfiguration();
             AggregationService::sensorAggregator =
-                make_unique<SHMSensorAggregator>(move(processName),
-                                                 move(nameSpaceCfg));
+                make_unique<SHMSensorAggregator>(std::move(processName),
+                                                 std::move(nameSpaceCfg));
         }
         catch (const exception& e)
         {
