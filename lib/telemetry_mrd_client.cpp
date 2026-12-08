@@ -64,9 +64,10 @@ vector<SensorValue> getAllMRDValues(const string& mrdNamespace)
     static unordered_map<string, vector<string>> mrdNamespaceLookup =
         ConfigReader::getMRDNamespaceLookup();
     vector<SensorValue> values;
-    if (mrdNamespaceLookup.find(mrdNamespace) != mrdNamespaceLookup.end())
+    if (auto lookupIter = mrdNamespaceLookup.find(mrdNamespace);
+        lookupIter != mrdNamespaceLookup.end())
     {
-        for (auto& producerName : mrdNamespaceLookup[mrdNamespace])
+        for (auto& producerName : lookupIter->second)
         {
             try
             {

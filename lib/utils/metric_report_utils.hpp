@@ -50,7 +50,7 @@ using MetricNameMap = unordered_map<MetricName, string>;
 using PDINameMap = unordered_map<PDIName, MetricNameMap>;
 
 /* Map for last reset type pdi to redfish string */
-static unordered_map<string, string> lastResetTypeMap = {
+inline const unordered_map<string, string> lastResetTypeMap = {
     {"com.nvidia.ResetCounters.ResetCounterMetrics.ResetTypes.PFFLR", "PFFLR"},
     {"com.nvidia.ResetCounters.ResetCounterMetrics.ResetTypes.Conventional",
      "Conventional"},
@@ -60,7 +60,7 @@ static unordered_map<string, string> lastResetTypeMap = {
      "IRoTReset"}};
 
 /* Map for reason type PDI to redfish string */
-static unordered_map<string, string> reasonTypeMap = {
+inline const unordered_map<string, string> reasonTypeMap = {
     {"xyz.openbmc_project.State.ProcessorPerformance."
      "ThrottleReasons.SWPowerCap",
      "SWPowerCap"},
@@ -93,7 +93,7 @@ static unordered_map<string, string> reasonTypeMap = {
      "Unknown"}};
 
 /* Map to convert pcie type pdi to redfish string */
-static unordered_map<string, string> pcieTypeMap = {
+inline const unordered_map<string, string> pcieTypeMap = {
     {"xyz.openbmc_project.Inventory.Item.PCIeDevice.PCIeTypes.Gen1", "Gen1"},
     {"xyz.openbmc_project.Inventory.Item.PCIeDevice.PCIeTypes.Gen2", "Gen2"},
     {"xyz.openbmc_project.Inventory.Item.PCIeDevice.PCIeTypes.Gen3", "Gen3"},
@@ -108,7 +108,7 @@ static unordered_map<string, string> pcieTypeMap = {
     {"xyz.openbmc_project.PCIe.PCIeECC.PCIeTypes.Gen6", "Gen6"}};
 
 /* Map to convert power state type pdi to redfish string */
-static unordered_map<string, string> powerStateTypeMap = {
+inline const unordered_map<string, string> powerStateTypeMap = {
     {"xyz.openbmc_project.State.Decorator.OperationalStatus."
      "StateType.Absent",
      "Absent"},
@@ -136,7 +136,7 @@ static unordered_map<string, string> powerStateTypeMap = {
 };
 
 /* Map for LinkDownReasonCode pdi to redfish string */
-static unordered_map<string, string> linkDownReasonCodeMap = {
+inline const unordered_map<string, string> linkDownReasonCodeMap = {
     {"xyz.openbmc_project.Metrics.IBPort.LinkDownReasonCodes.NoLinkDown",
      "NoLinkDown"},
     {"xyz.openbmc_project.Metrics.IBPort.LinkDownReasonCodes.Unknown",
@@ -215,14 +215,14 @@ static unordered_map<string, string> linkDownReasonCodeMap = {
      "PeerResetEvent"}};
 
 /* Map for MemorySpareChannelPresence pdi to redfish string */
-static unordered_map<string, string> presenceStateMap = {
+inline const unordered_map<string, string> presenceStateMap = {
     {"com.nvidia.MemorySpareChannel.Presence.Present", "true"},
     {"com.nvidia.MemorySpareChannel.Presence.NotPresent", "false"},
     {"com.nvidia.MemorySpareChannel.Presence.Unavailable", "null"}};
 
 /* Map to convert GPU PState pdi to redfish string. Unknown is intentionally
  * absent and translates to an empty value (null). */
-static unordered_map<string, string> pStateTypeMap = {
+inline const unordered_map<string, string> pStateTypeMap = {
     {"com.nvidia.Gpu.PState.PStateType.P0", "P0"},
     {"com.nvidia.Gpu.PState.PStateType.P1", "P1"},
     {"com.nvidia.Gpu.PState.PStateType.P2", "P2"},
@@ -242,7 +242,7 @@ static unordered_map<string, string> pStateTypeMap = {
 
 /* Map for MemoryRowRemapping tri-state enums to redfish string. Unknown (no
  * reading) maps to null. */
-static unordered_map<string, string> rowRemappingStateMap = {
+inline const unordered_map<string, string> rowRemappingStateMap = {
     {"com.nvidia.MemoryRowRemapping.RowRemappingFailureStates.True", "true"},
     {"com.nvidia.MemoryRowRemapping.RowRemappingFailureStates.False", "false"},
     {"com.nvidia.MemoryRowRemapping.RowRemappingFailureStates.Unknown", "null"},
@@ -252,15 +252,15 @@ static unordered_map<string, string> rowRemappingStateMap = {
      "null"}};
 
 /* Map for portInfo interface pdi to redfish string based on metric name */
-static MetricNameMap portInfoInterfaceMap = {
+inline const MetricNameMap portInfoInterfaceMap = {
     {"CurrentSpeed", "#/CurrentSpeedGbps"}, {"MaxSpeed", "#/MaxSpeedGbps"}};
 
 /* Map for portState interface pdi to redfish string based on metric name */
-static MetricNameMap portStateInterfaceMap = {{"LinkStatus", "#/LinkStatus"},
-                                              {"LinkState", "#/Status/State"}};
+inline const MetricNameMap portStateInterfaceMap = {
+    {"LinkStatus", "#/LinkStatus"}, {"LinkState", "#/Status/State"}};
 
 /* Map for IBPort interface pdi to redfish string based on metric name */
-static MetricNameMap ibPortInterfaceMap = {
+inline const MetricNameMap ibPortInterfaceMap = {
     {"RXErrors", "/Metrics#/RXErrors"},
     {"TXPkts", "/Metrics#/Networking/TXFrames"},
     {"RXPkts", "/Metrics#/Networking/RXFrames"},
@@ -292,7 +292,7 @@ static MetricNameMap ibPortInterfaceMap = {
     {"IBG2TXPkts", "Metrics#/Oem/Nvidia/TXIbg2Packets"}};
 
 /* Map for EthPort interface pdi to redfish string based on metric name */
-static MetricNameMap ethPortInterfaceMap = {
+inline const MetricNameMap ethPortInterfaceMap = {
     {"RXFCSErrors", "/Metrics#/Networking/RXFCSErrors"},
     {"RXAlignmentErrors", "/Metrics#/Networking/RXFrameAlignmentErrors"},
     {"RXFalseCarrierDetections", "/Metrics#/Networking/RXFalseCarrierErrors"},
@@ -308,7 +308,7 @@ static MetricNameMap ethPortInterfaceMap = {
     {"TXExcessCollisionFrames", "/Metrics#/Networking/TXExcessiveCollisions"}};
 /* Map for portMetricsOem1 interface pdi to redfish string based on metric name
  */
-static MetricNameMap portMetricsOem1InterfaceMap = {
+inline const MetricNameMap portMetricsOem1InterfaceMap = {
     {"DataCRCCount", "/Metrics#/Oem/Nvidia/NVLinkErrors/DataCRCCount"},
     {"FlitCRCCount", "/Metrics#/Oem/Nvidia/NVLinkErrors/FlitCRCCount"},
     {"RecoveryCount", "/Metrics#/Oem/Nvidia/NVLinkErrors/RecoveryCount"},
@@ -316,12 +316,12 @@ static MetricNameMap portMetricsOem1InterfaceMap = {
 
 /* Map for portMetricsOem2 interface pdi to redfish string based on metric name
  */
-static MetricNameMap portMetricsOem2InterfaceMap = {
+inline const MetricNameMap portMetricsOem2InterfaceMap = {
     {"RXBytes", "/Metrics#/RXBytes"}, {"TXBytes", "/Metrics#/TXBytes"}};
 
 /* Map for portMetricsOem3 interface pdi to redfish string based on metric name
  */
-static MetricNameMap portMetricsOem3InterfaceMap = {
+inline const MetricNameMap portMetricsOem3InterfaceMap = {
     {"RXNoProtocolBytes", "/Metrics#/Oem/Nvidia/RXNoProtocolBytes"},
     {"TXNoProtocolBytes", "/Metrics#/Oem/Nvidia/TXNoProtocolBytes"},
     {"RuntimeError", "/Metrics#/Oem/Nvidia/NVLinkErrors/RuntimeError"},
@@ -332,7 +332,7 @@ static MetricNameMap portMetricsOem3InterfaceMap = {
 /* Map for PortPacketCounters interface pdi to redfish string based on metric
  * name
  */
-static MetricNameMap portPacketCountersInterfaceMap = {
+inline const MetricNameMap portPacketCountersInterfaceMap = {
     {"RXUnicastPkts", "/Metrics#/Networking/RXUnicastFrames"},
     {"RXMulticastPkts", "/Metrics#/Networking/RXMulticastFrames"},
     {"RXBroadcastPkts", "/Metrics#/Networking/RXBroadcastFrames"},
@@ -341,7 +341,7 @@ static MetricNameMap portPacketCountersInterfaceMap = {
     {"TXBroadcastPkts", "/Metrics#/Networking/TXBroadcastFrames"}};
 
 /* Map for processor performance pdi to redfish string based on metric name*/
-static MetricNameMap processorPerfMap = {
+inline const MetricNameMap processorPerfMap = {
     {"ThrottleReason", "/Oem/Nvidia/ThrottleReasons"},
     {"PowerLimitThrottleDuration", "/PowerLimitThrottleDuration"},
     {"ThermalLimitThrottleDuration", "/ThermalLimitThrottleDuration"},
@@ -358,14 +358,14 @@ static MetricNameMap processorPerfMap = {
     {"Value", "#/Oem/Nvidia/PowerBreakPerformanceState"}};
 
 /* Map for NvLinkMetricsMap pdi to redfish string based on metric name*/
-static MetricNameMap nvLinkMetricsMap = {
+inline const MetricNameMap nvLinkMetricsMap = {
     {"NVLinkRawTxBandwidthGbps", "/Oem/Nvidia/NVLinkRawTxBandwidthGbps"},
     {"NVLinkRawRxBandwidthGbps", "/Oem/Nvidia/NVLinkRawRxBandwidthGbps"},
     {"NVLinkDataTxBandwidthGbps", "/Oem/Nvidia/NVLinkDataTxBandwidthGbps"},
     {"NVLinkDataRxBandwidthGbps", "/Oem/Nvidia/NVLinkDataRxBandwidthGbps"}};
 
 /* Map for GPMMetrics pdi to redfish string based on metric name*/
-static MetricNameMap gpmMetricsMap = {
+inline const MetricNameMap gpmMetricsMap = {
     {"NVDecInstanceUtilizationPercent",
      "/Oem/Nvidia/NVDecInstanceUtilizationPercent"},
     {"NVJpgInstanceUtilizationPercent",
@@ -404,7 +404,7 @@ static MetricNameMap gpmMetricsMap = {
 };
 
 /* Map for ResetCounter MEtrics pdi to redfish string based on metric name*/
-static MetricNameMap resetCountersMetricsMap = {
+inline const MetricNameMap resetCountersMetricsMap = {
     {"PF_FLR_ResetEntryCount", "/PF_FLR_ResetEntryCount"},
     {"PF_FLR_ResetExitCount", "/PF_FLR_ResetExitCount"},
     {"ConventionalResetEntryCount", "/ConventionalResetEntryCount"},
@@ -415,7 +415,7 @@ static MetricNameMap resetCountersMetricsMap = {
     {"LastResetType", "/LastResetType"}};
 
 /* Map for PCIeECC pdi to redfish string based on metric name*/
-static MetricNameMap pcieECCMap = {
+inline const MetricNameMap pcieECCMap = {
     {"nonfeCount", "/PCIeErrors/NonFatalErrorCount"},
     {"feCount", "/PCIeErrors/FatalErrorCount"},
     {"ceCount", "/PCIeErrors/CorrectableErrorCount"},
@@ -434,11 +434,11 @@ static MetricNameMap pcieECCMap = {
     {"DLLPCRCErrorCount", "/Oem/Nvidia/DLLPCRCErrorCount"}};
 
 /* Map for PCIeLaneError pdi to redfish string based on metric name*/
-static MetricNameMap pcIeLaneErrorMap = {
+inline const MetricNameMap pcIeLaneErrorMap = {
     {"CDRErrorCount", "/Oem/Nvidia/CDRErrorCount"}};
 
 /* Map for PCIeTransactionCounter pdi to redfish string based on metric name*/
-static MetricNameMap pcieTransactionCounterMap = {
+inline const MetricNameMap pcieTransactionCounterMap = {
     {"OutboundWritePktCount", "/PCIeMetrics/OutboundWriteTLPCount"},
     {"OutboundWriteTransfer", "/PCIeMetrics/OutboundWriteBytes"},
     {"ReqDroppedTag", "/PCIeMetrics/RequestsDroppedTagUnavailable"},
@@ -453,13 +453,13 @@ static MetricNameMap pcieTransactionCounterMap = {
     {"InboundTLPsTransfer", "/Oem/Nvidia/PCIeMetrics/InboundCompletionBytes"}};
 
 /* Map for MemoryECC pdi to redfish string based on metric name*/
-static MetricNameMap memoryECCMap = {
+inline const MetricNameMap memoryECCMap = {
     {"ueCount", "/UncorrectableECCErrorCount"},
     {"ceCount", "/CorrectableECCErrorCount"},
     {"isThresholdExceeded", "/SRAMECCErrorThresholdExceeded"}};
 
 /* Map for OperatingConfig pdi to redfish string based on metric name*/
-static MetricNameMap operatingConfigMap = {
+inline const MetricNameMap operatingConfigMap = {
     {"Utilization", "/BandwidthPercent"},
     {"OperatingSpeed", "/OperatingSpeedMHz"},
     {"MaxSpeed", "/MaxSpeedMHz"},
@@ -468,19 +468,19 @@ static MetricNameMap operatingConfigMap = {
     {"SpeedLocked", "/SpeedLocked"}};
 
 /* Map for DIMM pdi to redfish string based on metric name*/
-static MetricNameMap dimmMap = {
+inline const MetricNameMap dimmMap = {
     {"MemoryConfiguredSpeedInMhz", "/OperatingSpeedMHz"},
     {"Utilization", "/BandwidthPercent"}};
 
 /* Map for PCIe device pdi to redfish string based on metric name*/
-static MetricNameMap pcieDeviceMap = {
+inline const MetricNameMap pcieDeviceMap = {
     {"PCIeType", "#/PCIeInterface/PCIeType"},
     {"MaxPCIeType", "#/PCIeInterface/MaxPCIeType"},
     {"LanesInUse", "#/PCIeInterface/LanesInUse"},
     {"MaxLanes", "#/PCIeInterface/MaxLanes"}};
 
 /* Map for MemoryRowRemapping pdi to redfish string based on metric name*/
-static MetricNameMap memoryRowRemappingMap = {
+inline const MetricNameMap memoryRowRemappingMap = {
     {"ueRowRemappingCount",
      "/Oem/Nvidia/RowRemapping/UncorrectableRowRemappingCount"},
     {"ceRowRemappingCount",
@@ -498,49 +498,50 @@ static MetricNameMap memoryRowRemappingMap = {
      "/Oem/Nvidia/RowRemapping/NoAvailabilityBankCount"},
     {"RowRemappingPendingState", "/Oem/Nvidia/RowRemappingPending"}};
 
-static MetricNameMap capacityUtilizationPercentMap{
+inline const MetricNameMap capacityUtilizationPercentMap{
     {"CapacityUtilizationPercent", "/CapacityUtilizationPercent"}};
 
 /* Map for SMUtilization pdi to redfish string based on metric name*/
-static MetricNameMap SMUtilizationPercentMap{
+inline const MetricNameMap SMUtilizationPercentMap{
     {"SMUtilization", "/Oem/Nvidia/SMUtilizationPercent"}};
 
 /* Map for OperationalStatus pdi to redfish string based on metric name*/
-static MetricNameMap operationalStatusMap = {{"State", "/Status/State"}};
+inline const MetricNameMap operationalStatusMap = {{"State", "/Status/State"}};
 
 /* Map for MemorySpareChannel pdi to redfish string based on metric name*/
-static MetricNameMap memorySpareChannelMap = {
+inline const MetricNameMap memorySpareChannelMap = {
     {"MemorySpareChannelPresence", "#/Oem/Nvidia/MemorySpareChannelPresence"}};
 
 /* Map for EDPViolationState pdi to redfish string based on metric name*/
-static MetricNameMap edpViolationStateMap = {
+inline const MetricNameMap edpViolationStateMap = {
     {"Status", "#/Oem/Nvidia/EDPViolationState"}};
 
 /* Map for Switch pdi to redfish string based on metric name*/
-static MetricNameMap switchInterfaceMap = {
+inline const MetricNameMap switchInterfaceMap = {
     {"CurrentBandwidth", "/CurrentBandwidthGbps"},
     {"MaxBandwidth", "/MaxBandwidthGbps"}};
 
 /* Map for Power Limit pdi to redfish string based on metric name*/
-static MetricNameMap PowerLimitMap = {{"MaxPowerWatts", "/MaxPowerWatts"},
-                                      {"MinPowerWatts", "/MinPowerWatts"}};
+inline const MetricNameMap PowerLimitMap = {
+    {"MaxPowerWatts", "/MaxPowerWatts"}, {"MinPowerWatts", "/MinPowerWatts"}};
 
 /* Map for PCIe Reference Clock pdi to redfish string based on metric name*/
-static MetricNameMap pcieRefClockMap = {
+inline const MetricNameMap pcieRefClockMap = {
     {"PCIeReferenceClockEnabled", "#/Oem/Nvidia/PCIeReferenceClockEnabled"}};
 
 /* Map for Port width pdi to redfish string based on metric name*/
-static MetricNameMap portWidthInterfaceMap = {{"ActiveWidth", "#/ActiveWidth"}};
+inline const MetricNameMap portWidthInterfaceMap = {
+    {"ActiveWidth", "#/ActiveWidth"}};
 
 /* Map for Health to redfish string based on metric name*/
-static MetricNameMap healthInterfaceMap = {{"Health", "#/Status/Health"}};
+inline const MetricNameMap healthInterfaceMap = {{"Health", "#/Status/Health"}};
 
 /* Map for HealthRollup to redfish string based on metric name*/
-static MetricNameMap healthRollupInterfaceMap = {
+inline const MetricNameMap healthRollupInterfaceMap = {
     {"HealthRollup", "#/Status/HealthRollup"}};
 
 /* Map for PowerSmoothing to redfish string based on metric name*/
-static MetricNameMap powerSmoothingCurrentPwrProfileInterfaceMap = {
+inline const MetricNameMap powerSmoothingCurrentPwrProfileInterfaceMap = {
     {"TMPFloorPercent", "/TMPFloorPercent"},
     {"RampDownHysteresis", "/RampDownHysteresisSeconds"},
     {"RampDownRate", "/RampDownWattsPerSecond"},
@@ -552,7 +553,7 @@ static MetricNameMap powerSmoothingCurrentPwrProfileInterfaceMap = {
 
 /* Map for PowerSmoothing.CurrentPowerProfile to redfish string based on metric
  * name*/
-static MetricNameMap powerSmoothingInterfaceMap = {
+inline const MetricNameMap powerSmoothingInterfaceMap = {
     {"PowerSmoothingEnabled", "/Enabled"},
     {"ImmediateRampDownEnabled", "/ImmediateRampDown"},
     {"LifeTimeRemaining", "/RemainingLifetimeCircuitryPercent"},
@@ -563,20 +564,22 @@ static MetricNameMap powerSmoothingInterfaceMap = {
 
 /* Map for DOEReconfigPermissions/InbandReconfigPermissions to redfish string
  * based on metric name*/
-static MetricNameMap reConfigPermission = {
+inline const MetricNameMap reConfigPermission = {
     {"AllowFLRPersistentConfig", "/AllowFLRPersistentConfig"},
     {"AllowOneShotConfig", "/AllowOneShotConfig"},
     {"AllowPersistentConfig", "/AllowPersistentConfig"}};
 
 /* Map for PowerCap to redfish string based on metric name*/
-static MetricNameMap powerCapMap = {{"PowerCap", "/PowerLimitWatts/SetPoint"}};
+inline const MetricNameMap powerCapMap = {
+    {"PowerCap", "/PowerLimitWatts/SetPoint"}};
 
 /* Map for GPU PState pdi to redfish string based on metric name*/
-static MetricNameMap pStateInterfaceMap = {{"PState", "/Oem/Nvidia/PState"}};
+inline const MetricNameMap pStateInterfaceMap = {
+    {"PState", "/Oem/Nvidia/PState"}};
 
 /* This map is for PDI name to metric name. Key is pdi name and value is
  * corresponding metric name map */
-static PDINameMap pdiNameMap = {
+inline const PDINameMap pdiNameMap = {
     {"xyz.openbmc_project.Inventory.Decorator.PortInfo", portInfoInterfaceMap},
     {"xyz.openbmc_project.Inventory.Decorator.PortState",
      portStateInterfaceMap},
@@ -639,12 +642,13 @@ inline string getPropertySuffix(const string& ifaceName,
                                 const string& metricName)
 {
     string suffix;
-    if (pdiNameMap.find(ifaceName) != pdiNameMap.end())
+    if (auto ifaceIter = pdiNameMap.find(ifaceName);
+        ifaceIter != pdiNameMap.end())
     {
-        if (pdiNameMap[ifaceName].find(metricName) !=
-            pdiNameMap[ifaceName].end())
+        if (auto metricIter = ifaceIter->second.find(metricName);
+            metricIter != ifaceIter->second.end())
         {
-            return pdiNameMap[ifaceName][metricName];
+            return metricIter->second;
         }
     }
     return suffix;
@@ -658,9 +662,9 @@ inline string getPropertySuffix(const string& ifaceName,
  */
 inline string toReasonType(const string& reason)
 {
-    if (reasonTypeMap.find(reason) != reasonTypeMap.end())
+    if (auto iter = reasonTypeMap.find(reason); iter != reasonTypeMap.end())
     {
-        return reasonTypeMap[reason];
+        return iter->second;
     }
     return "";
 }
@@ -673,9 +677,10 @@ inline string toReasonType(const string& reason)
  */
 inline string getLastResetType(const string& lastResetType)
 {
-    if (lastResetTypeMap.find(lastResetType) != lastResetTypeMap.end())
+    if (auto iter = lastResetTypeMap.find(lastResetType);
+        iter != lastResetTypeMap.end())
     {
-        return lastResetTypeMap[lastResetType];
+        return iter->second;
     }
     return "Unknown";
 }
@@ -688,9 +693,9 @@ inline string getLastResetType(const string& lastResetType)
  */
 inline string toPCIeType(const string& pcieType)
 {
-    if (pcieTypeMap.find(pcieType) != pcieTypeMap.end())
+    if (auto iter = pcieTypeMap.find(pcieType); iter != pcieTypeMap.end())
     {
-        return pcieTypeMap[pcieType];
+        return iter->second;
     }
     // Unknown or others
     return "Unknown";
@@ -704,10 +709,10 @@ inline string toPCIeType(const string& pcieType)
  */
 inline string toLinkDownReasonCode(const string& linkDownReasonCode)
 {
-    if (linkDownReasonCodeMap.find(linkDownReasonCode) !=
-        linkDownReasonCodeMap.end())
+    if (auto iter = linkDownReasonCodeMap.find(linkDownReasonCode);
+        iter != linkDownReasonCodeMap.end())
     {
-        return linkDownReasonCodeMap[linkDownReasonCode];
+        return iter->second;
     }
     return "Unknown";
 }
@@ -719,9 +724,10 @@ inline string toLinkDownReasonCode(const string& linkDownReasonCode)
  */
 inline string getPowerStateType(const string& stateType)
 {
-    if (powerStateTypeMap.find(stateType) != powerStateTypeMap.end())
+    if (auto iter = powerStateTypeMap.find(stateType);
+        iter != powerStateTypeMap.end())
     {
-        return powerStateTypeMap[stateType];
+        return iter->second;
     }
     // Unknown or others
     return "";
@@ -735,9 +741,10 @@ inline string getPowerStateType(const string& stateType)
  */
 inline string toPresenceType(const string& presence)
 {
-    if (presenceStateMap.find(presence) != presenceStateMap.end())
+    if (auto iter = presenceStateMap.find(presence);
+        iter != presenceStateMap.end())
     {
-        return presenceStateMap[presence];
+        return iter->second;
     }
     // Unknown or others
     return "";
@@ -751,9 +758,9 @@ inline string toPresenceType(const string& presence)
  */
 inline string getPStateType(const string& pState)
 {
-    if (pStateTypeMap.find(pState) != pStateTypeMap.end())
+    if (auto iter = pStateTypeMap.find(pState); iter != pStateTypeMap.end())
     {
-        return pStateTypeMap[pState];
+        return iter->second;
     }
     return "";
 }
@@ -767,9 +774,10 @@ inline string getPStateType(const string& pState)
  */
 inline string toRowRemappingState(const string& state)
 {
-    if (rowRemappingStateMap.find(state) != rowRemappingStateMap.end())
+    if (auto iter = rowRemappingStateMap.find(state);
+        iter != rowRemappingStateMap.end())
     {
-        return rowRemappingStateMap[state];
+        return iter->second;
     }
     // Unrecognised value; True/False/Unknown are already mapped above.
     return "";

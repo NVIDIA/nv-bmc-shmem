@@ -29,7 +29,7 @@ namespace metricUtils
 {
 
 /* Map for link status pdi to redfish string */
-static unordered_map<string, string> linkStatusTypeMap = {
+inline const unordered_map<string, string> linkStatusTypeMap = {
     {"xyz.openbmc_project.Inventory.Decorator.PortState.LinkStatusType.LinkDown",
      "LinkDown"},
     {"xyz.openbmc_project.Inventory.Decorator.PortState.LinkStatusType.LinkUp",
@@ -42,7 +42,7 @@ static unordered_map<string, string> linkStatusTypeMap = {
      "Training"}};
 
 /* Map for link state pdi to redfish string */
-static unordered_map<string, string> linkStateTypeMap = {
+inline const unordered_map<string, string> linkStateTypeMap = {
     {"xyz.openbmc_project.Inventory.Decorator.PortState.LinkStates.Disabled",
      "Disabled"},
     {"xyz.openbmc_project.Inventory.Decorator.PortState.LinkStates.Enabled",
@@ -53,7 +53,7 @@ static unordered_map<string, string> linkStateTypeMap = {
      "Absent"}};
 
 /* Map for PowerSystemInputType pdi to redfish string */
-static unordered_map<string, string> powerSystemInputTypeTypeMap = {
+inline const unordered_map<string, string> powerSystemInputTypeTypeMap = {
     {"xyz.openbmc_project.State.Decorator.PowerSystemInputs.Status.Good",
      "Normal"},
     {"xyz.openbmc_project.State.Decorator.PowerSystemInputs.Status.Fault",
@@ -71,9 +71,10 @@ static unordered_map<string, string> powerSystemInputTypeTypeMap = {
  */
 inline string getLinkStatusType(const string& linkStatusType)
 {
-    if (linkStatusTypeMap.find(linkStatusType) != linkStatusTypeMap.end())
+    if (auto iter = linkStatusTypeMap.find(linkStatusType);
+        iter != linkStatusTypeMap.end())
     {
-        return linkStatusTypeMap[linkStatusType];
+        return iter->second;
     }
     return "";
 }
@@ -86,9 +87,10 @@ inline string getLinkStatusType(const string& linkStatusType)
  */
 inline string getLinkStateType(const string& linkStateType)
 {
-    if (linkStateTypeMap.find(linkStateType) != linkStateTypeMap.end())
+    if (auto iter = linkStateTypeMap.find(linkStateType);
+        iter != linkStateTypeMap.end())
     {
-        return linkStateTypeMap[linkStateType];
+        return iter->second;
     }
     return "";
 }
@@ -102,10 +104,10 @@ inline string getLinkStateType(const string& linkStateType)
  */
 inline string getPowerSystemInputType(const string& powerSystemInputType)
 {
-    if (powerSystemInputTypeTypeMap.find(powerSystemInputType) !=
-        powerSystemInputTypeTypeMap.end())
+    if (auto iter = powerSystemInputTypeTypeMap.find(powerSystemInputType);
+        iter != powerSystemInputTypeTypeMap.end())
     {
-        return powerSystemInputTypeTypeMap[powerSystemInputType];
+        return iter->second;
     }
     return "";
 }
